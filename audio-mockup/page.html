@@ -1,0 +1,578 @@
+<title>Puzzle Escape Sound Mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&display=swap">
+<style>
+/* Layout: the game on the left as a playable mock level, a sound desk on the right where every slot can be swapped while it plays. */
+:root {
+  color-scheme: dark;
+  --bg: #08070d;
+  --panel: #12111a;
+  --panel-2: #1a1826;
+  --line: #2c2a3d;
+  --fg: #e9e6f2;
+  --muted: #a09cb5;
+  --accent: #c4b5fd;
+  --accent-deep: #3b2a73;
+  --good: #8fe3b0;
+  --bad: #f2a0a0;
+  --credit: #f0c674;
+  --display: "IM Fell English", "Iowan Old Style", Georgia, serif;
+  --ui: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--ui); font-size: 13px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin-inline: auto; padding-inline: 16px; padding-block: 28px 64px; display: grid; gap: 24px; }
+header { display: grid; gap: 6px; }
+h1 { font-family: var(--display); font-weight: 400; font-size: 34px; line-height: 1.1; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-weight: 400; font-size: 22px; margin: 0; }
+h3 { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 400; margin: 0; }
+p { margin: 0; }
+.lede { color: var(--muted); max-width: 68ch; }
+a { color: var(--accent); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 32px; align-items: start; }
+.stage { display: grid; gap: 12px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } .stage { position: static; } }
+
+/* zone tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab { background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; color: var(--muted); }
+.tab[aria-pressed="true"] { background: var(--accent-deep); border-color: var(--accent); color: var(--fg); }
+
+/* the mock game screen */
+.scene { position: relative; aspect-ratio: 4 / 5; max-width: 100%; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #000 center / cover no-repeat; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; gap: 10px; image-rendering: pixelated; }
+.scene::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#0009, #0003 30%, #000c 78%); pointer-events: none; }
+.scene > * { position: relative; }
+.status { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.pill { background: #12111acc; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; color: var(--accent); }
+.mute { background: #12111acc; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; }
+.lower { display: grid; gap: 10px; }
+.talk { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; align-items: end; }
+.portrait { width: 76px; height: 76px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #000; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; display: block; image-rendering: pixelated; }
+.portrait:hover { border-color: var(--accent); }
+.bubble { min-width: 0; min-height: 76px; background: #12111ae6; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font-family: var(--display); font-size: 16px; line-height: 1.35; }
+.bubble.idle { color: var(--muted); font-family: var(--ui); font-size: 12px; line-height: 1.5; }
+.card { background: #12111ae6; border: 1px solid var(--line); border-radius: 10px; padding: 10px 11px; display: grid; gap: 8px; }
+.card kbd { font: inherit; color: var(--accent); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.answer { display: flex; gap: 8px; }
+.answer input { flex: 1; min-width: 0; background: #000; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.btn { background: var(--accent-deep); border: 1px solid var(--accent); border-radius: 8px; padding: 7px 12px; white-space: nowrap; }
+.btn.ghost { background: transparent; border-color: var(--line); }
+.btn:disabled { opacity: 0.45; cursor: default; }
+.row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.notice { min-height: 1.55em; }
+.notice.good { color: var(--good); }
+.notice.bad { color: var(--bad); }
+.shake { animation: shake 0.28s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.veil { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+.veil.on { opacity: 1; }
+.start { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; background: #000b; text-align: center; padding: 20px; }
+.start .btn { font-size: 15px; padding: 10px 18px; }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } .veil { transition: none; } }
+
+/* music level meter */
+.meter { display: grid; gap: 4px; }
+.meter .track { height: 8px; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--panel); }
+.meter .fill { height: 100%; width: 0%; background: var(--accent); }
+.meter .label { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 12px; }
+
+/* sound desk */
+.desk { display: grid; gap: 26px; min-width: 0; }
+.group { display: grid; gap: 10px; min-width: 0; }
+.group > p { color: var(--muted); max-width: 68ch; }
+.presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.preset { text-align: left; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: grid; gap: 3px; }
+.preset b { font-family: var(--display); font-weight: 400; font-size: 17px; }
+.preset span { color: var(--muted); font-size: 12px; }
+.preset:hover { border-color: var(--accent); }
+.opts { display: grid; gap: 6px; }
+.opt { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 10px; align-items: start; border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; cursor: pointer; background: var(--panel); }
+.opt:has(input:checked) { border-color: var(--accent); background: var(--panel-2); }
+.opt input { margin: 3px 0 0; accent-color: var(--accent); }
+.opt .body { display: grid; gap: 2px; min-width: 0; }
+.opt .name { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.opt .name b { font-weight: 400; color: var(--fg); font-size: 14px; }
+.opt .meta { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.chip { font-size: 11px; border-radius: 999px; padding: 0 8px; border: 1px solid currentColor; white-space: nowrap; }
+.chip.free { color: var(--good); }
+.chip.by { color: var(--credit); }
+.chip.kind { color: var(--muted); }
+.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.slot { display: grid; gap: 6px; align-content: start; min-width: 0; }
+.slot .file { color: var(--muted); font-size: 12px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg label { border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px; cursor: pointer; color: var(--muted); }
+.seg label:has(input:checked) { background: var(--accent-deep); border-color: var(--accent); color: var(--fg); }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.sliders label { display: grid; gap: 4px; color: var(--muted); }
+.sliders input { width: 100%; accent-color: var(--accent); }
+.picks { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; margin: 0; font-family: var(--ui); }
+.caveat { border-left: 2px solid var(--credit); padding-left: 12px; color: var(--muted); max-width: 72ch; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Puzzle Escape sound mockup</h1>
+    <p class="lede">Play the mock level on the left: talk to the mentor, answer the puzzle, move to the next level, change zone. Swap any sound on the right while it plays. Every file here is CC0 or CC BY, so all of it can ship in a paid release.</p>
+  </header>
+
+  <div class="cols">
+    <section class="stage" aria-label="Mock level">
+      <div class="tabs" id="tabs"></div>
+      <div class="scene" id="scene">
+        <div class="status">
+          <span class="pill" id="levelPill"></span>
+          <button class="mute" id="muteBtn" type="button">Sound on</button>
+        </div>
+        <div class="card" id="sceneCard" hidden>
+          <div id="sceneNote"></div>
+          <div><button class="btn ghost" id="sceneBack" type="button">Back to the level</button></div>
+        </div>
+        <div class="lower" id="lower">
+          <div class="talk">
+            <button class="portrait" id="portrait" type="button" aria-label="Talk to the mentor"><img id="portraitImg" alt=""></button>
+            <div class="bubble idle" id="bubble"></div>
+          </div>
+          <div class="card">
+            <div>Mock puzzle. Type <kbd>key</kbd> to solve it. Anything else plays the wrong-answer sound.</div>
+            <form class="answer" id="answerForm">
+              <input id="answerInput" type="text" autocomplete="off" aria-label="Your answer" placeholder="Your answer">
+              <button class="btn" type="submit">Submit</button>
+            </form>
+            <div class="row">
+              <span class="notice" id="notice"></span>
+              <button class="btn ghost" id="nextBtn" type="button">Next level</button>
+            </div>
+          </div>
+        </div>
+        <div class="veil" id="veil"></div>
+        <div class="start" id="start">
+          <p>Browsers only play sound after a click.</p>
+          <button class="btn" id="startBtn" type="button">Start sound</button>
+        </div>
+      </div>
+      <div class="meter">
+        <div class="track"><div class="fill" id="meterFill"></div></div>
+        <div class="label"><span id="meterText">Music stopped</span><span id="nowPlaying"></span></div>
+      </div>
+    </section>
+
+    <section class="desk" aria-label="Sound desk">
+      <div class="group">
+        <h2>Three directions</h2>
+        <p>Each button fills all five zones at once. You can still change any zone by hand afterwards.</p>
+        <div class="presets" id="presets"></div>
+      </div>
+
+      <div class="group">
+        <h2 id="zoneHeading"></h2>
+        <p id="zoneBrief"></p>
+        <div class="opts" id="bgmOpts"></div>
+      </div>
+
+      <div class="group">
+        <h2>Feedback sounds</h2>
+        <p>These four are the files <code>hooks/use-audio.tsx</code> already asks for. Choosing an option plays it once. The transition sound now depends on the zone you are in.</p>
+        <div class="slots" id="sfxSlots"></div>
+      </div>
+
+      <div class="group">
+        <h2>Story scenes and endings</h2>
+        <p>Score candidates for the scenes that do not exist yet. Choosing one plays it on the stage as a scene, fading over from the zone music.</p>
+        <div class="slots" id="scoreSlots"></div>
+      </div>
+
+      <div class="group">
+        <h2>How the music behaves</h2>
+        <div class="slots">
+          <div class="slot">
+            <h3>Mentor voice blips</h3>
+            <div class="seg" id="blipSeg"></div>
+            <span class="file">One short sample, pitched per mentor. Plays only on quoted speech.</span>
+          </div>
+          <div class="slot">
+            <h3>Music under dialogue</h3>
+            <div class="seg" id="duckSeg"></div>
+            <span class="file">Click the portrait and watch the meter under the level.</span>
+          </div>
+          <div class="slot">
+            <h3>Zone change</h3>
+            <div class="seg" id="xfadeSeg"></div>
+            <span class="file">Every tenth level crosses into the next zone. The mock starts on level 20, one step from the Forest.</span>
+          </div>
+        </div>
+        <div class="sliders">
+          <label for="musicVol">Music volume<input id="musicVol" type="range" min="0" max="100" value="45"></label>
+          <label for="sfxVol">Effects volume<input id="sfxVol" type="range" min="0" max="100" value="80"></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h2>Your picks</h2>
+        <p>Paste this back to me and I can wire exactly these files into the game.</p>
+        <pre class="picks" id="picks"></pre>
+        <div class="row" style="justify-content:flex-start">
+          <button class="btn" id="copyBtn" type="button">Copy picks</button>
+          <span class="notice" id="copyNote"></span>
+        </div>
+      </div>
+
+      <p class="caveat">Long tracks are 90-second excerpts here, with all music levelled to the same loudness so options compare fairly. The full files are at each source link. Tracks marked "loop" are complete and loop cleanly; excerpts fade out and restart.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+/*__DATA__*/
+
+const PRESETS = [
+  { id: 'cc0', name: 'Nothing to credit', blurb: 'A public-domain (CC0) pick in every zone. No credits entry needed anywhere.' },
+  { id: 'scored', name: 'Scored', blurb: 'A composed track in every zone, all by Kevin MacLeod. CC BY, one credit line each.' },
+  { id: 'doc', name: 'Design-doc mix', blurb: 'What docs/AUDIO_DESIGN.md asks for: texture everywhere, a real melody only in the Mansion.' },
+];
+
+const SFX = {
+  correct: { label: 'Correct answer', file: 'correct.mp3', opts: [
+    { id: 'a', title: 'Steel chime, rising', from: 'Kenney Music Jingles, jingles_STEEL02', len: '1.4 s' },
+    { id: 'b', title: 'Pizzicato strings, rising', from: 'Kenney Music Jingles, jingles_PIZZI02', len: '1.0 s' },
+    { id: 'c', title: 'Single bell', from: 'Kenney Impact Sounds, impactBell_heavy_000', len: '1.5 s' },
+  ] },
+  wrong: { label: 'Wrong answer', file: 'wrong.mp3', opts: [
+    { id: 'a', title: 'Wood knock', from: 'Kenney Impact Sounds, impactWood_medium_000', len: '0.1 s' },
+    { id: 'b', title: 'Book closing', from: 'Kenney RPG Audio, bookClose', len: '0.2 s' },
+    { id: 'c', title: 'Metal latch', from: 'Kenney RPG Audio, metalLatch', len: '0.3 s' },
+  ] },
+  click: { label: 'Button click', file: 'button-click.mp3', opts: [
+    { id: 'a', title: 'Soft click', from: 'Kenney Interface Sounds, click_002', len: 'under 0.1 s' },
+    { id: 'b', title: 'Tick', from: 'Kenney Interface Sounds, tick_002', len: 'under 0.1 s' },
+    { id: 'c', title: 'Mechanical switch', from: 'Kenney Interface Sounds, switch_003', len: '0.5 s' },
+  ] },
+};
+
+const BLIPS = [['off', 'Off'], ['tick', 'Tick'], ['pluck', 'Pluck']];
+const DUCKS = [['off', 'No ducking', 1], ['light', 'Light, -5 dB', 0.56], ['deep', 'Deep, -10 dB', 0.316]];
+const XFADES = [['0', 'Hard cut', 0], ['1.5', '1.5 s crossfade', 1.5], ['4', '4 s crossfade', 4]];
+
+const state = {
+  level: 20, bgm: {}, transition: {}, score: {}, correct: 'c', wrong: 'a', click: 'a',
+  blip: 'tick', duck: 'deep', xfade: '4', musicVol: 45, sfxVol: 80,
+};
+ZONES.forEach(z => { state.bgm[z.id] = DEFAULT_BGM[z.id]; state.transition[z.id] = TRANSITIONS[z.id][0].id; });
+Object.keys(SCORES).forEach(k => { state.score[k] = SCORES[k].opts[0].id; });
+try {
+  const saved = JSON.parse(localStorage.getItem('pe-sound-mockup-2') || 'null');
+  if (saved) {
+    Object.assign(state, saved, {
+      bgm: Object.assign(state.bgm, saved.bgm),
+      transition: Object.assign(state.transition, saved.transition),
+      score: Object.assign(state.score, saved.score),
+    });
+    ZONES.forEach(z => {
+      if (!BGM[z.id].some(o => o.id === state.bgm[z.id])) state.bgm[z.id] = DEFAULT_BGM[z.id];
+      if (!TRANSITIONS[z.id].some(o => o.id === state.transition[z.id])) state.transition[z.id] = TRANSITIONS[z.id][0].id;
+    });
+  }
+} catch (e) {}
+function save() { try { localStorage.setItem('pe-sound-mockup-2', JSON.stringify(state)); } catch (e) {} }
+
+const $ = id => document.getElementById(id);
+const zoneOf = level => ZONES[Math.min(4, Math.floor((level - 1) / 10))];
+const pick = (list, id) => list.find(o => o.id === id) || list[0];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- audio engine: two looping elements crossfaded by hand, plus one-shot effects ---------- */
+const beds = [new Audio(), new Audio()];
+beds.forEach(a => { a.loop = true; a.preload = 'auto'; });
+const gain = [0, 0], target = [0, 0];
+let cur = -1, curSrc = '', duck = 1, duckTarget = 1, started = false, muted = false, lastT = 0;
+
+function setBed(src) {
+  if (!started || src === curSrc) return;
+  curSrc = src;
+  const next = cur === 0 ? 1 : 0;
+  const fade = +state.xfade;
+  if (cur >= 0) { target[cur] = 0; if (!fade) gain[cur] = 0; }
+  const a = beds[next];
+  a.src = src; a.volume = 0;
+  gain[next] = fade ? 0 : 1; target[next] = 1;
+  a.play().catch(() => {});
+  cur = next;
+}
+function frame(t) {
+  const dt = Math.min(0.1, (t - lastT) / 1000 || 0); lastT = t;
+  const fade = +state.xfade;
+  for (let i = 0; i < 2; i++) {
+    const step = fade ? dt / fade : 1;
+    if (gain[i] < target[i]) gain[i] = Math.min(target[i], gain[i] + step);
+    else if (gain[i] > target[i]) gain[i] = Math.max(target[i], gain[i] - step);
+    if (gain[i] === 0 && target[i] === 0 && !beds[i].paused) beds[i].pause();
+    const v = Math.sin(gain[i] * Math.PI / 2) * duck * (state.musicVol / 100) * (muted ? 0 : 1);
+    beds[i].volume = Math.max(0, Math.min(1, v));
+  }
+  const dstep = dt / 0.25;
+  if (duck < duckTarget) duck = Math.min(duckTarget, duck + dstep);
+  else if (duck > duckTarget) duck = Math.max(duckTarget, duck - dstep);
+  drawMeter();
+  requestAnimationFrame(frame);
+}
+function sfx(file, vol, rate) {
+  if (!started || muted) return;
+  const a = new Audio(file);
+  a.volume = Math.max(0, Math.min(1, (state.sfxVol / 100) * (vol || 1)));
+  if (rate) { a.preservesPitch = false; a.playbackRate = rate; }
+  a.play().catch(() => {});
+}
+const playSlot = slot => sfx('audio/sfx/' + slot + '-' + state[slot] + '.mp3');
+const playTransition = zone => sfx('audio/sfx/' + pick(TRANSITIONS[zone.id], state.transition[zone.id]).file + '.mp3');
+
+/* which music file and title the stage should be playing right now */
+function bedNow() {
+  if (scene) {
+    const o = pick(SCORES[scene].opts, state.score[scene]);
+    return { file: 'audio/score/' + scene + '-' + o.id + '.mp3', title: o.title };
+  }
+  const z = zoneOf(state.level);
+  let o = pick(BGM[z.id], state.bgm[z.id]);
+  if (z.id === 'hell' && o.id === 'rot')
+    o = pick(BGM.hell, HELL_ROTATION[Math.floor((state.level - 41) / 2) % HELL_ROTATION.length]);
+  return { file: 'audio/bgm/' + z.id + '-' + o.id + '.mp3', title: o.title };
+}
+
+function drawMeter() {
+  const g = cur >= 0 ? Math.sin(gain[cur] * Math.PI / 2) : 0;
+  $('meterFill').style.width = (g * duck * 100).toFixed(1) + '%';
+  let text = 'Music at full level';
+  if (!started) text = 'Music stopped';
+  else if (muted) text = 'Muted';
+  else if (cur >= 0 && gain[cur] < 1) text = 'Crossfading';
+  else if (duck < 0.99) text = 'Ducked under dialogue';
+  if ($('meterText').textContent !== text) $('meterText').textContent = text;
+}
+
+/* ---------- stage ---------- */
+let talkToken = 0, solved = false, scene = null;
+
+function renderTabs() {
+  const z = zoneOf(state.level);
+  $('tabs').innerHTML = ZONES.map(o =>
+    `<button class="tab" type="button" data-zone="${o.id}" aria-pressed="${o.id === z.id}">${esc(o.name)}</button>`).join('');
+}
+function renderStage() {
+  const z = zoneOf(state.level);
+  const sc = scene ? SCORES[scene] : null;
+  $('scene').style.backgroundImage = `url(img/${(sc && sc.bg) || z.id}-bg.webp)`;
+  $('levelPill').textContent = sc ? `Story scene · ${sc.label}` : `Level ${state.level} · ${z.name}`;
+  $('lower').hidden = !!sc; $('sceneCard').hidden = !sc;
+  if (sc) $('sceneNote').textContent = `Placeholder for the ${sc.label.toLowerCase()} scene. The zone music fades out and the score takes over, using the crossfade length chosen on the right.`;
+  $('portraitImg').src = `img/${z.portrait}.webp`;
+  $('portrait').setAttribute('aria-label', 'Talk to the ' + z.mentor);
+  talkToken++; duckTarget = 1;
+  $('bubble').className = 'bubble idle';
+  $('bubble').textContent = `Click the ${z.mentor} to hear a line.`;
+  solved = false;
+  $('notice').textContent = ''; $('notice').className = 'notice';
+  $('answerInput').value = '';
+  $('nextBtn').disabled = state.level >= 50;
+  $('nextBtn').textContent = state.level >= 50 ? 'Last level' : 'Next level';
+  renderTabs(); renderZoneDesk(); renderTransition();
+  const bed = bedNow();
+  $('nowPlaying').textContent = started ? bed.title : '';
+  setBed(bed.file);
+}
+function goLevel(level, withTransition) {
+  scene = null;
+  if (!withTransition) { state.level = level; save(); renderStage(); return; }
+  playTransition(zoneOf(level));
+  $('veil').classList.add('on');
+  setTimeout(() => { state.level = level; save(); renderStage(); $('veil').classList.remove('on'); }, 380);
+}
+async function talk() {
+  const z = zoneOf(state.level), token = ++talkToken, bubble = $('bubble');
+  playSlot('click');
+  duckTarget = DUCKS.find(d => d[0] === state.duck)[2];
+  bubble.className = 'bubble';
+  for (const line of z.lines) {
+    bubble.textContent = '';
+    let quoted = false, n = 0;
+    for (const ch of line) {
+      if (token !== talkToken) return;
+      bubble.textContent += ch;
+      if (ch === '"') quoted = !quoted;
+      else if (quoted && ch.trim() && state.blip !== 'off' && n++ % 3 === 0)
+        sfx('audio/sfx/blip-' + state.blip + '.mp3', 0.5, z.pitch * (0.96 + Math.random() * 0.08));
+      await new Promise(r => setTimeout(r, 32));
+    }
+    await new Promise(r => setTimeout(r, 1100));
+  }
+  if (token === talkToken) duckTarget = 1;
+}
+
+$('tabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-zone]'); if (!b) return;
+  playSlot('click');
+  goLevel(ZONES.find(z => z.id === b.dataset.zone).first, false);
+});
+$('portrait').addEventListener('click', talk);
+$('answerForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('notice');
+  if ($('answerInput').value.trim().toLowerCase() === 'key') {
+    playSlot('correct'); solved = true;
+    n.textContent = 'Correct.'; n.className = 'notice good';
+  } else {
+    playSlot('wrong');
+    n.textContent = 'Not quite.'; n.className = 'notice bad';
+    const c = $('answerForm'); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake');
+  }
+});
+$('nextBtn').addEventListener('click', () => { if (state.level < 50) goLevel(state.level + 1, true); });
+$('startBtn').addEventListener('click', () => {
+  started = true; $('start').hidden = true;
+  renderStage();
+});
+$('muteBtn').addEventListener('click', () => {
+  muted = !muted; $('muteBtn').textContent = muted ? 'Sound off' : 'Sound on';
+});
+
+/* ---------- desk ---------- */
+function licChip(o) {
+  return o.lic === 'CC0'
+    ? '<span class="chip free">CC0 · no credit needed</span>'
+    : `<span class="chip by">${esc(o.lic)} · credit required</span>`;
+}
+function renderPresets() {
+  $('presets').innerHTML = PRESETS.map(p =>
+    `<button class="preset" type="button" data-preset="${p.id}"><b>${esc(p.name)}</b><span>${esc(p.blurb)}</span></button>`).join('');
+}
+function renderZoneDesk() {
+  const z = zoneOf(state.level);
+  $('zoneHeading').textContent = `${z.name} music, levels ${z.first} to ${z.first + 9}`;
+  $('zoneBrief').textContent = z.brief;
+  $('bgmOpts').innerHTML = BGM[z.id].map(o => `
+    <label class="opt"><input type="radio" name="bgm" id="bgm-${z.id}-${o.id}" value="${o.id}" ${o.id === state.bgm[z.id] ? 'checked' : ''}>
+      <span class="body">
+        <span class="name"><b>${esc(o.title)}</b><span class="chip kind">${esc(o.kind)}</span>${licChip(o)}</span>
+        <span class="meta">${esc(o.by)} · ${esc(o.len)} · <a href="${esc(o.src)}" target="_blank" rel="noopener">source</a></span>
+        <span class="meta">${esc(o.note)}</span>
+      </span></label>`).join('');
+}
+function renderSfx() {
+  $('sfxSlots').innerHTML = Object.entries(SFX).map(([slot, s]) => `
+    <div class="slot"><h3>${esc(s.label)}</h3><span class="file">/audio/${s.file}</span>
+      <div class="opts">${s.opts.map(o => `
+        <label class="opt"><input type="radio" name="sfx-${slot}" id="sfx-${slot}-${o.id}" data-slot="${slot}" value="${o.id}" ${o.id === state[slot] ? 'checked' : ''}>
+          <span class="body"><span class="name"><b>${esc(o.title)}</b></span><span class="meta">${esc(o.from)} · ${esc(o.len)} · CC0</span></span></label>`).join('')}
+      </div></div>`).join('') + '<div class="slot" id="transSlot"></div>';
+  renderTransition();
+}
+function renderTransition() {
+  const el = $('transSlot'); if (!el) return;
+  const z = zoneOf(state.level);
+  el.innerHTML = `<h3>Level transition in the ${esc(z.name)}</h3><span class="file">One sound per zone, so outdoor zones stop opening doors</span>
+    <div class="opts">${TRANSITIONS[z.id].map(o => `
+      <label class="opt"><input type="radio" name="trans" id="trans-${z.id}-${o.id}" data-trans="${z.id}" value="${o.id}" ${o.id === state.transition[z.id] ? 'checked' : ''}>
+        <span class="body"><span class="name"><b>${esc(o.title)}</b></span><span class="meta">${esc(o.from)} · ${esc(o.len)}</span></span></label>`).join('')}
+    </div>`;
+}
+function renderScores() {
+  $('scoreSlots').innerHTML = Object.entries(SCORES).map(([key, s]) => `
+    <div class="slot"><h3>${esc(s.label)}</h3><span class="file">${esc(s.when)}</span>
+      <div class="opts">${s.opts.map(o => `
+        <label class="opt"><input type="radio" name="score-${key}" id="score-${key}-${o.id}" data-score="${key}" value="${o.id}" ${o.id === state.score[key] ? 'checked' : ''}>
+          <span class="body"><span class="name"><b>${esc(o.title)}</b>${licChip(o)}</span>
+          <span class="meta">${esc(o.by)} · ${esc(o.len)} · <a href="${esc(o.src)}" target="_blank" rel="noopener">source</a></span>
+          <span class="meta">${esc(o.note)}</span></span></label>`).join('')}
+      </div>
+      <div><button class="btn ghost" type="button" data-play-scene="${key}">Play this scene</button></div></div>`).join('');
+}
+function renderSeg(id, key, list) {
+  $(id).innerHTML = list.map(([v, label]) =>
+    `<label><input type="radio" name="${key}" id="${key}-${v.replace('.', '_')}" value="${v}" ${state[key] === v ? 'checked' : ''}>${esc(label)}</label>`).join('');
+  $(id).addEventListener('change', e => {
+    state[key] = e.target.value; save(); renderPicks();
+    if (key === 'blip' && state.blip !== 'off') sfx('audio/sfx/blip-' + state.blip + '.mp3', 0.5, zoneOf(state.level).pitch);
+  });
+}
+function picksText() {
+  const lines = ['Puzzle Escape sound picks', '', 'Zone music'];
+  const credits = [];
+  ZONES.forEach(z => {
+    const o = pick(BGM[z.id], state.bgm[z.id]);
+    lines.push(`  ${z.name} (${z.first}-${z.first + 9}): ${o.title}, ${o.by}, ${o.lic}`);
+    if (o.lic !== 'CC0') credits.push(`  "${o.title}" by ${o.by}, ${o.lic}, ${o.src}`);
+  });
+  lines.push('', 'Feedback sounds (all Kenney, CC0)');
+  Object.entries(SFX).forEach(([slot, s]) => {
+    const o = pick(s.opts, state[slot]);
+    lines.push(`  ${s.file}: ${o.title} (${o.from})`);
+  });
+  lines.push('', 'Level transition, per zone');
+  ZONES.forEach(z => { lines.push(`  ${z.name}: ${pick(TRANSITIONS[z.id], state.transition[z.id]).title}`); });
+  lines.push('', 'Story scenes and endings');
+  Object.entries(SCORES).forEach(([key, s]) => {
+    const o = pick(s.opts, state.score[key]);
+    lines.push(`  ${s.label}: ${o.title}, ${o.by}, ${o.lic}`);
+    if (o.lic !== 'CC0') credits.push(`  "${o.title}" by ${o.by}, ${o.lic}, ${o.src}`);
+  });
+  lines.push('', 'Behaviour',
+    `  Mentor voice blips: ${BLIPS.find(b => b[0] === state.blip)[1]}`,
+    `  Music under dialogue: ${DUCKS.find(d => d[0] === state.duck)[1]}`,
+    `  Zone change: ${XFADES.find(x => x[0] === state.xfade)[1]}`);
+  lines.push('', credits.length ? 'Credits these picks require' : 'Credits these picks require: none, everything chosen is CC0');
+  return lines.concat(credits).join('\n');
+}
+function renderPicks() { $('picks').textContent = picksText(); }
+
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('[data-preset]'); if (!b) return;
+  Object.assign(state.bgm, PRESET_PICKS[b.dataset.preset]);
+  scene = null; save(); playSlot('click'); renderStage(); renderPicks();
+});
+$('bgmOpts').addEventListener('change', e => {
+  state.bgm[zoneOf(state.level).id] = e.target.value;
+  scene = null; save(); renderStage(); renderPicks();
+  document.getElementById(e.target.id)?.focus();
+});
+$('sfxSlots').addEventListener('change', e => {
+  const zone = e.target.dataset.trans;
+  if (zone) {
+    state.transition[zone] = e.target.value; save(); playTransition(zoneOf(state.level)); renderPicks();
+    return;
+  }
+  const slot = e.target.dataset.slot; if (!slot) return;
+  state[slot] = e.target.value; save(); playSlot(slot); renderPicks();
+});
+$('scoreSlots').addEventListener('change', e => {
+  const key = e.target.dataset.score; if (!key) return;
+  state.score[key] = e.target.value; save(); scene = key; renderStage(); renderPicks();
+});
+$('scoreSlots').addEventListener('click', e => {
+  const b = e.target.closest('[data-play-scene]'); if (!b) return;
+  scene = b.dataset.playScene; renderStage();
+  $('scene').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+});
+$('sceneBack').addEventListener('click', () => { scene = null; renderStage(); });
+$('musicVol').value = state.musicVol; $('sfxVol').value = state.sfxVol;
+$('musicVol').addEventListener('input', e => { state.musicVol = +e.target.value; save(); });
+$('sfxVol').addEventListener('input', e => { state.sfxVol = +e.target.value; save(); });
+$('copyBtn').addEventListener('click', () => {
+  const done = () => { $('copyNote').textContent = 'Copied.'; };
+  const fallback = () => {
+    const r = document.createRange(); r.selectNodeContents($('picks'));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+    $('copyNote').textContent = 'Selected. Press Ctrl+C to copy.';
+  };
+  try { navigator.clipboard.writeText(picksText()).then(done, fallback); } catch (err) { fallback(); }
+});
+
+renderPresets(); renderSfx(); renderScores();
+renderSeg('blipSeg', 'blip', BLIPS); renderSeg('duckSeg', 'duck', DUCKS); renderSeg('xfadeSeg', 'xfade', XFADES);
+renderStage(); renderPicks();
+requestAnimationFrame(frame);
+</script>
